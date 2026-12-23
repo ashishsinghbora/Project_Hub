@@ -1,181 +1,138 @@
-# SelfLearningML
+<div align="center">
 
-A genetic algorithm-based neural network car training simulation. Cars learn to navigate a bounded arena using evolution, mutation, and natural selection. The system prevents fitness plateau and demonstrates continuous multi-generation improvement.
+# Project_Hub (SelfLearningML + Website)
 
-## Features
+**Genetic-algorithm neural car simulation in Python/Pygame alongside a static Next.js 16 project hub site.**
 
-- **Genetic Evolution**: Population-based evolutionary algorithm with tournament selection
-- **Neural Network AI**: Cars use a 7→8→2 neural network brain to decide acceleration & steering
-- **Adaptive Fitness**: Distance-traveled + age bonus + sensor engagement rewards
-- **Adaptive Mutation**: Mutation rate increases when fitness stagnates (encourages exploration)
-- **Sensor Input**: 5 raycasted sensors detect proximity to walls
-- **Smart Navigation**: Reward structure encourages intelligent steering, not just speed
+[![CI](https://github.com/ashishsinghbora/Project_Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/ashishsinghbora/Project_Hub/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
+[![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=next.js&logoColor=white)](website/package.json)
 
-## Results
+[Overview](#overview) • [Architecture](#architecture) • [Simulation Quick Start](#running-the-simulation) • [Website Quick Start](#running-the-website) • [Structure](#project-structure)
 
-**40 Generations, 25 cars per generation:**
-- Gen 1: Best fitness = 2,078
-- Gen 8: **Breakthrough** = 3,670 (+76%)
-- Gen 40: Best fitness = 3,696 (sustained improvement)
-- **Average fitness**: Continuously varies (never constant)
+</div>
 
-## Installation
+---
 
-```powershell
-# Clone and install dependencies
-git clone <repo>
-cd SelfLearningML
+## Overview
 
-# Create virtual environment
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+`Project_Hub` houses two components in one repository:
+1. **SelfLearningML (`src/`):** A genetic algorithm + neural network (7→8→2) 2D car navigation simulation built with NumPy and Pygame. Cars observe 5 wall-proximity raycasts, velocity, and angle, evolving across generations with tournament selection and adaptive mutation.
+2. **Project Hub Website (`website/`):** A Next.js `16.5.3` + React `19.2.4` + Tailwind CSS v4 static Markdown-backed site (`gray-matter`, `remark`, `sanitize-html`).
 
-# Install requirements
-pip install pygame numpy
+> **Repository hygiene note:** Checkpoints `best_gen_1.npz`–`best_gen_94.npz` and `training.db` are currently committed in the repository root, alongside a `SelfLearningML/` subdirectory and `website/`. Verify whether root-level checkpoints should move to releases or `.gitignore`.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Sim["SelfLearningML Simulation (src/)"]
+        Env["environment.py\n(Bounded Arena)"] --> Car["car.py\n(Physics & 5 Raycast Sensors)"]
+        Car --> Brain["brain.py\n(7 -> 8 -> 2 tanh NN)"]
+        Brain --> Pop["population.py\n(Selection, Crossover, Adaptive Mutation)"]
+        Pop --> Train["train.py / demo_train.py"]
+        Train --> Store["storage.py\n(SQLite + .npz Checkpoints)"]
+        Car --> GUI["main.py (Pygame GUI)"]
+    end
+
+    subgraph Web["Project Hub Website (website/)"]
+        MD["Markdown Content"] --> Parser["gray-matter + remark\n+ sanitize-html"]
+        Parser --> Next["Next.js 16.5.3\n(Static Build)"]
+    end
 ```
 
-## Usage
+---
 
-### Run Headless Demo (40 generations)
-```powershell
-python -m src.demo_train
-```
+## Technology Stack
 
-Output:
-```
-Generation   1 | Best:  2078.85 | Avg:   578.83
-Generation   5 | Best:  2478.47 | Avg:  1346.87
-Generation  10 | Best:  3694.94 | Avg:  2097.25
-...
-Generation  40 | Best:  3696.37 | Avg:  3464.81
-```
+| Layer | Technology | Implementation |
+| :--- | :--- | :--- |
+| Simulation | Python `3.12`, NumPy `>=2.4.2`, Pygame `>=2.6.1` | `src/`, `pyproject.toml`, `uv.lock` |
+| Persistence | SQLite, NumPy `.npz` | `src/storage.py`, `training.db`, `best_gen_*.npz` |
+| Website | Next.js `16.5.3`, React `19.2.4`, Tailwind CSS v4, TypeScript 5 | `website/` |
+| Content Pipeline | `gray-matter`, `remark`, `remark-gfm`, `remark-html`, `sanitize-html` | `website/package.json` |
+| Testing / CI | pytest (`tests/`), GitHub Actions (`ci.yml`) | Python 3.12 test job |
 
-### Run Full Training (with database logging)
-```powershell
-python -m src.train
-```
-
-### Run GUI Simulation
-```powershell
-python -m src.main
-```
-
-**Controls:**
-- ↑ Accelerate
-- ↓ Reverse
-- ← Turn Left
-- → Turn Right
+---
 
 ## Project Structure
 
-```
-src/
-├── __init__.py          # Package marker
-├── brain.py             # Neural network (7→8→2)
-├── car.py               # Car physics & AI
-├── environment.py       # Simulation world
-├── population.py        # Genetic algorithm
-├── train.py             # Full training loop
-├── storage.py           # Database & weights persistence
-├── main.py              # GUI simulator
-└── demo_train.py        # Headless 40-generation demo
-
-tests/
-├── test_car.py          # Unit tests
-
-requirements.txt         # Dependencies
-```
-
-## How It Works
-
-### 1. **Car Physics**
-- Velocity & friction simulation
-- Steering angle affects direction
-- Collision detection with arena bounds
-
-### 2. **Neural Network Brain**
-```
-Input (7):  [5 sensors, velocity, angle]
-             ↓
-Hidden (8): tanh activation
-             ↓
-Output (2): [acceleration, steering] ∈ [-1, 1]
+```text
+Project_Hub/
+├── .github/workflows/          # ci.yml, jekyll-gh-pages.yml, static.yml
+├── src/                        # SelfLearningML package
+│   ├── brain.py                # 7 -> 8 -> 2 neural network
+│   ├── car.py                  # Car physics & 5 raycast sensors
+│   ├── environment.py          # Arena bounds & collisions
+│   ├── population.py           # Tournament selection, crossover, adaptive mutation
+│   ├── storage.py              # Database & weight persistence
+│   ├── demo_train.py           # Headless training demo
+│   ├── train.py                # Full training loop
+│   └── main.py                 # Pygame GUI simulator
+├── tests/                      # Unit tests (pytest)
+├── website/                    # Next.js 16.5.3 static site
+├── SelfLearningML/             # Additional subdirectory
+├── best_gen_1.npz .. 94.npz    # Saved generation checkpoints
+├── training.db                 # SQLite training history
+├── pyproject.toml              # Python project metadata (3.12)
+└── requirements.txt
 ```
 
-### 3. **Fitness Function**
-```
-fitness = distance_traveled + (age × 0.3) + sensor_reward - (collisions × 100)
-```
-- **Distance traveled**: Unbounded, encourages movement
-- **Age bonus**: Reward for surviving longer
-- **Sensor reward**: Bonus for staying away from walls
-- **Collision penalty**: Discourages wall hits
+---
 
-### 4. **Evolution Strategy**
-- **Tournament Selection**: Top 30% of population selected as elite
-- **Crossover**: Offspring inherit weights from random elite parent
-- **Adaptive Mutation**: Rate increases 0.3-0.7 based on stagnation
-- **Elitism**: Best 2 cars carry forward unchanged
+## Running the Simulation
 
-## Configuration
+### Prerequisites
+- Python `3.12`
 
-Edit `src/demo_train.py` to customize:
-```python
-run_demo(
-    pop_size=25,        # Population size
-    num_gens=40,        # Number of generations
-    steps_per_gen=400   # Steps per episode
-)
+```bash
+git clone https://github.com/ashishsinghbora/Project_Hub.git
+cd Project_Hub
+
+python3 -m venv .venv
+source .venv/bin/activate       # Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 ```
 
-Edit `src/car.py` physics constants:
-```python
-self.max_speed = 10
-self.acceleration_rate = 0.3
-self.friction = 0.03
-self.steering_rate = 4
-self.max_age = 2000
-```
+### Commands
 
-## Testing
+```bash
+# Headless evolutionary training demo (no display required)
+python -m src.demo_train
 
-```powershell
+# Full training loop with database logging
+python -m src.train
+
+# Interactive Pygame GUI simulator (Arrow keys to drive manually)
+python -m src.main
+
 # Run unit tests
-pytest tests/test_car.py -v
-
-# Quick import check
-python -c "from src.population import Population; print('OK')"
+python -m pytest -q
 ```
 
-## Performance
+---
 
-- **Hardware**: Running on Windows PowerShell (CPU-based)
-- **Speed**: ~40 generations in ~3-4 minutes
-- **Arena**: 1600×1200 pixels (large enough for sustained evolution)
-- **Episode Length**: 400-800 steps per generation
+## Running the Website
 
-## Key Improvements
+```bash
+cd website
+npm ci
+npm run dev      # Local dev server
+npm run build    # Production build (Next.js 16.5.3)
+npm run lint     # ESLint
+```
 
-✅ Fixed package imports (relative imports + `src/__init__.py`)  
-✅ Distance-based fitness (unbounded, unlike velocity)  
-✅ Adaptive mutation rate (exploration boost during stagnation)  
-✅ Tournament selection + crossover (population diversity)  
-✅ Sensor engagement reward (encourages smart navigation)  
-✅ Headless training support (no pygame required)  
+---
 
-## Future Enhancements
+## Security & Maintenance
 
-- [ ] Checkpoints: Save best brain every N generations
-- [ ] Visualization: Plot fitness evolution over time
-- [ ] Multi-objective: Add fuel efficiency, turn efficiency
-- [ ] Advanced Networks: LSTM or attention mechanisms
-- [ ] Obstacles: Dynamic obstacles in arena
-- [ ] Competitive: Multi-agent racing scenarios
+- `website/` is updated to `next@16.5.3`, `eslint-config-next@16.5.3`, and patched `cross-spawn` (**0 critical** Dependabot alerts).
+- HTML generated from Markdown is filtered through `sanitize-html`.
+
+---
 
 ## License
 
-MIT
-
-## Author
-
-Self-Learning ML Project (Feb 2026)
+**License note:** No `LICENSE` file is currently committed at the repository root (previous README stated MIT); please add a `LICENSE` file to formalize licensing.
